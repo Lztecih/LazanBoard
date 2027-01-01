@@ -6,7 +6,7 @@ let machine,sequence=0;
 const pending=new Map();
 function requestWeb(path,params){
   if(!machine){
-    machine=new Worker('worker.js');
+    machine=new Worker('worker.js?v=22c126590f9f');
     machine.onmessage=({data:{id,next,progress}})=>{
       if(progress!=null){document.getElementById("ask").textContent="กำลังโหลดเกมและ AI · "+progress+"%";return}
       const callback=pending.get(id);

@@ -31,6 +31,8 @@ Each player count includes one human. The default table seats you with three bot
 
 To run the web release locally, start `python3 -m http.server 8000 --bind 127.0.0.1` from the repository root, then visit [localhost](http://127.0.0.1:8000/). The browser build uses a Web Worker and WebAssembly SIMD. A desktop browser gives the most room for the map, player boards and science tracks.
 
+Before publishing changes to the table interface, run `python3 tools/stamp_ui.py` and commit the updated cache keys with the UI files. This keeps returning players on the same release as the page.
+
 ## License
 
 Original software and weights use [PolyForm Noncommercial 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0). Original illustrations use [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). See [LICENSE](LICENSE) for attribution, scope and exclusions.

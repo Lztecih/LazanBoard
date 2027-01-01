@@ -67,7 +67,7 @@ def sources():
         for f in folder.rglob("*"):
             if f.suffix.lower() in suffixes and not any(s.startswith(".") for s in f.relative_to(folder).parts):
                 files.add(f)
-    files.update(ROOT / name for name in ('index.html', '.nojekyll', 'tools/web.py', 'tools/web_check.cjs', 'tools/release_web.py', 'games/aoi/README.md'))
+    files.update(ROOT / name for name in ('index.html', '.nojekyll', 'tools/web.py', 'tools/web_check.cjs', 'tools/release_web.py', 'tools/stamp_ui.py', 'games/aoi/README.md'))
     files.update((ROOT / AOI / 'ai/web').glob('*.part'))
     files.add(ROOT / AOI / 'ai/web/release.json')
     files.add(ROOT / AOI / 'game/ui/aoi.wasm')
