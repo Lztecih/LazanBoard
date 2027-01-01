@@ -1,0 +1,13 @@
+#towers {
+  min-height:0;min-width:0;align-self:stretch;position:relative;overflow:hidden;
+  background:linear-gradient(#588097,#e3d5b3 60%,#9b8a71);isolation:isolate;
+  box-shadow:inset 0 0 12px #132c3d75;
+}
+#towers > svg {position:absolute;inset:0;display:block;width:100%;height:100%;font-family:Georgia,serif}
+#towers .tw-value {font:bold 12.8px/1 Georgia,serif;text-anchor:middle;fill:#fff8e1;paint-order:stroke;stroke:#533621;stroke-width:1.7px;stroke-linejoin:round}
+#towers .tw-action {cursor:help;outline:none}
+#towers .tw-action.can {cursor:pointer;touch-action:manipulation}
+#towers .tw-action .tw-ring {fill:transparent;stroke:transparent;pointer-events:all}
+#towers .tw-action.can .tw-ring {stroke:#0b60e7;stroke-width:2.8;filter:drop-shadow(0 0 1.2px #8affff)}
+#towers .tw-action.can:is(:hover,:focus-visible) .tw-ring {stroke:#eeffff;stroke-width:3px;fill:#52c9ff48;filter:drop-shadow(0 0 3px #004fee)}
+#towers .tw-action.can:focus-visible {outline:1px dashed #fff}

@@ -1,0 +1,7 @@
+.DS_Store
+__pycache__/
+tools/export_source.py
+*.log
+target/
+/games/aoi/ai/models/aoi2.bin
+/games/aoi/game/ui/aoi.wasm

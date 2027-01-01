@@ -1,0 +1,34 @@
+//! Age of Innovation: rules engine, search and self-play.
+
+pub mod acts;
+pub mod after;
+pub mod ahead;
+pub mod amend;
+pub mod arena;
+pub mod combo;
+pub mod data;
+pub mod encode;
+pub mod ffi;
+mod go_prior;
+pub mod goal;
+pub mod heur;
+pub mod hex;
+pub mod late;
+pub mod map;
+pub mod mcts;
+pub mod more;
+pub mod net;
+pub mod onward;
+pub mod people;
+pub mod plan;
+pub mod play;
+pub mod record;
+pub mod relate;
+pub mod replay;
+pub mod rng;
+pub mod serve;
+pub mod stand;
+pub mod state;
+pub mod terminal_hybrid;
+pub mod think;
+pub mod trace;

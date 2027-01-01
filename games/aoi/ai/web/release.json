@@ -1,0 +1,21 @@
+{
+  "bytes": 20321173,
+  "sha256": "5a0cbc371331ce3cd95249b7de14edbce5b5381a46bdf1681146370c1a56ec2d",
+  "files": [
+    "1c2637baaf41d9d6.part",
+    "b1b85c3587b16904.part",
+    "f46891e4cb98f58d.part",
+    "692998046713b69f.part",
+    "96c54b260c3962ee.part",
+    "0adb806feb085ff3.part",
+    "b12dc7cf8c11e5ca.part",
+    "2d8a59ee11a033ea.part",
+    "2c35396dfcd2581e.part",
+    "140a82f018491d10.part"
+  ],
+  "model": {
+    "offset": 726856,
+    "size": 19558596,
+    "sha256": "38a8c3ca00b90b027ba41cf20f3b78605e6507c6d333116ce4c1defa3ffe547d"
+  }
+}

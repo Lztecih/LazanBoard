@@ -1,0 +1,11 @@
+/game/engine/target/
+/training/.venv/
+/training/runs/
+/training/replay_exports/
+/training/models/
+__pycache__/
+*.pyc
+*.pt
+*.aog
+*.jsonl
+.DS_Store
