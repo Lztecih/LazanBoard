@@ -1,8 +1,21 @@
-<!doctype html><html lang="th"><meta charset="utf-8"><title>LazanBoard</title>
+<!doctype html><html lang="th"><meta charset="utf-8"><title>LazanBoard · Board games against AI</title>
+<meta name="description" content="Play board games against AI opponents in English or Thai. Your games run and save in your browser.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-*{box-sizing:border-box}body{background:#10262b;color:#f6e8c2;margin:auto;padding:6vw;font:16px system-ui}h1{font:40px Georgia}main{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(450px,100%),1fr));gap:24px}a{display:block;border:1px solid #b5905b;border-radius:14px;overflow:hidden;color:inherit;text-decoration:none;background:#153337}img{width:100%}strong{font:30px Georgia;display:block;margin:17px}p{margin:17px;color:white}a:hover{border-color:#ffe4af;background:#1d474c}</style>
-<script>if(location.pathname==='/'||location.pathname==='/index.html')location.replace('/games/aoi/game/ui/')</script><script src="./games.js"></script><body><h1>LazanBoard</h1><main></main><script>
-if(!location.search && games.length===1)location.replace(games[0].url);
-document.querySelector('main').innerHTML=games.map(g=>`<a href="${g.url}"><img src="${g.image}" alt=""><strong>${g.title}</strong><p>${g.mode} · ${g.seats}　→</p></a>`).join('');
+*{box-sizing:border-box}body{background:#10262b;color:#f6e8c2;margin:auto;padding:6vw;font:16px system-ui}h1{font:40px Georgia}main{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(450px,100%),1fr));gap:24px}a{display:block;border:1px solid #b5905b;border-radius:14px;overflow:hidden;color:inherit;text-decoration:none;background:#153337}img{width:100%}strong{font:30px Georgia;display:block;margin:17px}p{margin:17px;color:white}a:hover{border-color:#ffe4af;background:#1d474c}header{display:flex;align-items:center;justify-content:space-between}button{background:transparent;color:inherit;border:1px solid #b5905b;border-radius:6px;padding:.5em .9em;font:inherit;cursor:pointer}</style>
+<script src="./language.js?v=685cdcb2f6c8"></script>
+<script src="./games.js?v=323b730308a8"></script>
+<body>
+<header><h1>LazanBoard</h1><button id="language"></button></header>
+<p id="intro" style="margin:0 0 28px"></p><main></main>
+<script>
+bindLanguageSwitch(document.getElementById("language"));
+document.getElementById('intro').textContent=tr('เลือกเกมแล้วเล่นกับบอตได้เลย เกมจะบันทึกไว้ในเบราว์เซอร์นี้','Choose a board game to play against bots. Your progress stays in this browser.');
+const direct = location.pathname === '/' || location.pathname === '/index.html';
+if (direct && games.length === 1) {
+  const game = direct ? '/games/aoi/game/ui/' : games[0].url;
+  location.replace(game+'?lang='+language);
+} else {
+  document.querySelector('main').innerHTML=games.map(g=>`<a href="${g.url}?lang=${language}"><img src="${g.image}" alt=""><strong>${g.title}</strong><p>${g.mode} · ${g.seats} →</p></a>`).join('');
+}
 </script></body></html>

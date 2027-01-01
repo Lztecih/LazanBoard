@@ -3,8 +3,10 @@
 (() => {
   'use strict';
   const fields=['banking','law','engineering','medicine'];
-  const titles=['Banking','Law','Engineering','Medicine'];
-  const awards=['3 เหรียญ','6 พลัง','1 เครื่องมือ','3 VP'];
+  const titles=tr(['การธนาคาร (Banking)','กฎหมาย (Law)','วิศวกรรม (Engineering)','การแพทย์ (Medicine)'],
+                  ['Banking','Law','Engineering','Medicine']);
+  const awards=tr(['3 เหรียญ','6 พลัง','1 เครื่องมือ','3 VP'],['3 coins','6 power','1 tool','3 VP']);
+  const neutral=tr('ฝ่ายกลาง','Neutral');
   const charges={3:1,5:2,7:2,12:3};
   const at=(x,y,body)=>`<g transform="translate(${x} ${y})">${body}</g>`;
   const label=(x,y,s,scale=1)=>`<text class="tw-value" transform="translate(${x} ${y}) scale(${scale})">${s}</text>`;
@@ -58,17 +60,18 @@
       <circle cy="27" r="17.5" fill="none" stroke="#fff6c9" stroke-dasharray=".9 2.3" stroke-width="1"/>
       <g transform="translate(0 28)" fill="#fff1bc" stroke="${paints[i][0]}" stroke-width="1.1" stroke-linejoin="round">${art[i]}</g>
       <use href="#tw-shelf" y="53"/>`;
-    return control(name,titles[i]+(available(name)?' · เลือกขึ้นสาขานี้':''),cap,'<circle class="tw-ring" cy="27" r="21"/>');
+    return control(name,titles[i]+(available(name)?tr(' · เลื่อนขั้นวิชานี้',' · Advance in this discipline'):''),cap,'<circle class="tw-ring" cy="27" r="21"/>');
   }
-  function level(d,n) {
+  function level(d,n,prev,moving) {
     const S=V.state;
     const seats=[];
     S.players.forEach((p,q)=>{if(p.levels[d]===n)seats.push(q)});
     if(S.neutral_levels?.[d]===n)seats.push(-1);
     const power=charges[n];
-    const description=[titles[d]+' · ระดับ '+n,power && 'รับ '+power+' พลัง',
-      n===8 && 'ใช้กุญแจเพื่อขึ้นขั้นนี้',n===9 && 'เพิ่มรายได้ '+awards[d],n===12 && 'ขึ้นได้คนเดียว',
-      ...seats.map(q=>q<0?'ฝ่ายกลาง':'P'+(q+1))].filter(Boolean).join(' · ');
+    const description=[titles[d],tr('ระดับ ','Level ')+n,power && tr(`รับ ${power} พลัง`,`Gain ${power} power`),
+      n===8 && tr('ต้องใช้กุญแจ','Requires a key'),n===9 && tr('เพิ่มรายได้ ','Extra income of ')+awards[d],
+      n===12 && tr('ขึ้นได้คนเดียว','Only one player can reach this level'),
+      ...seats.map(q=>q<0?neutral:'P'+(q+1))].filter(Boolean).join(' · ');
     const prize=power?`<circle cx="19" cy="-1" r="7.4" fill="#702f83" stroke="#f6dba4"/>${label(19,3,power,.85)}`:
       n===8?'<path d="M19-5V6H24M19 2H23" fill="none" stroke="#633916" stroke-width="3.5"/><circle cx="19" cy="-5" r="3" fill="#fff4b7" stroke="#6f4921" stroke-width="1.6"/>':
       n===9?`<path d="M13-8H25V5L19 9 13 5Z" fill="${['#c68619','#682879','#f1deb9','#ae4d26'][d]}" stroke="#fff2ce"/>${label(19,3,[3,6,1,3][d],.85)}`:'';
@@ -76,9 +79,14 @@
       const w=seats.length>2?8:10, x=(seats.length>2?i%3-(Math.min(3,seats.length-i+i%3)-1)/2:i-(seats.length-1)/2)*(w+.4);
       const y=seats.length>3?Math.floor(i/3)*9-5:0;
       const paint=q<0?'#58bfd5':css(S.players[q].display);
-      return at(x,y,`<rect x="${-w/2}" y="${-w/2-1}" width="${w}" height="${w+2}" rx="2" fill="${paint}" stroke="#3c291d" stroke-width="1.6"/>
+      const token=at(x,y,`<rect x="${-w/2}" y="${-w/2-1}" width="${w}" height="${w+2}" rx="2" fill="${paint}" stroke="#3c291d" stroke-width="1.6"/>
         <rect x="${-w/2}" y="${-w/2-1}" width="${w}" height="${w+2}" rx="2" fill="url(#tw-glass)" stroke="#fff6dd" stroke-width=".7"/>
         <path d="M${1-w/2} ${-w/2+.4}h${w-2}" stroke="#fff" opacity=".54"/>`);
+      const old=q<0?prev?.neutral_levels?.[d]:prev?.players[q].levels[d];
+      if(!Number.isInteger(old) || old===n)return token;
+      // Travel over the shelves without covering their titles or click targets.
+      moving.push(at(0,66+24*(12-n),`<g data-rise="${24*(n-old)}" pointer-events="none">${token}</g>`));
+      return '';
     }).join('');
     return at(0,66+24*(12-n),`<g><title>${description}</title>
       <rect x="-26" y="-12" width="52" height="24" fill="url(#tw-${d})"/>
@@ -86,7 +94,7 @@
       <use href="#tw-post" x="-30" y="-12"/><use href="#tw-post" x="24" y="-12"/>
       <use href="#tw-shelf" y="12"/>${label(-18,4,n,n>9?.86:1)}${prize}${markers}</g>`);
   }
-  function slots(d){
+  function slots(d,prev){
     const [three,two]=V.state.scholars_placed[d];
     const sent=[[],[],[]];
     if(V.state.players.length===2)sent[2].push(-1);
@@ -99,22 +107,33 @@
       const q=filled?(i===0?sent[1][0]:sent[2][i-1]):null;
       const paint=q===-1?'#58bfd5':q==null?'#958e7c':css(V.state.players[q].display);
       const move='scholar '+fields[d]+' '+n;
-      const desc=titles[d]+' +'+n+' · '+(filled?(q===-1?'ฝ่ายกลาง':q==null?'มีผู้เล่นวางแล้ว':'P'+(q+1)):n===1?'ส่ง Scholar แล้วนำกลับกองกลาง':'วาง Scholar ประจำช่อง');
+      const occupant=q===-1?neutral:q==null?tr('ช่องนี้มีคนใช้แล้ว','Occupied'):'P'+(q+1);
+      const action=n===1?tr('ส่ง Scholar แล้วคืนเข้ากองสำรอง','Send a Scholar and return it to your supply')
+                        :tr('วาง Scholar ประจำช่องนี้','Place a Scholar here permanently');
+      const desc=titles[d]+' +'+n+' · '+(filled?occupant:action);
       const frame=n===1?'<path d="M-30-16H30V16H-30Z" fill="url(#tw-stone)" stroke="#4b3d31"/><path d="M-22 3Q-29-4-19-5L-16-2M-20-1L-15-1-15-6" fill="none" stroke="#694825" stroke-width="1.5"/><use href="#tw-shelf" y="-17"/><use href="#tw-shelf" y="16"/>':
         '<rect x="-14.5" y="-14" width="29" height="29" fill="url(#tw-stone)" stroke="#5e4b39"/>';
       const socket=`<circle r="11.5" fill="url(#tw-${d})" stroke="#68503b"/>`;
-      const token=filled?`<use href="#tw-scholar" color="${paint}"/>`:label(0,4,'+'+n,.95);
+      let token=filled?`<use href="#tw-scholar" color="${paint}"/>`:label(0,4,'+'+n,.95);
+      if(filled && prev && (i===0?!prev.scholars_placed[d][0]:i>prev.scholars_placed[d][1])){
+        token=window.board.landing(token);
+      }
       return at(n===1?0:(i%2?15:-15),n===1?449:383+30*Math.floor(i/2),
         control(filled?null:move,desc,frame+socket+token,n===1?
           '<rect class="tw-ring" x="-27" y="-13" width="54" height="26" rx="7"/>':'<circle class="tw-ring" r="12"/>'));
     }).join('');
   }
+  const previousMove=window.board.trackChanges();
   window.drawTowers=function drawTowers(){
     const root=document.getElementById('towers');
     if(!root)return;
-    const towers=fields.map((_,i)=>at(34+68*i,0,
-      head(i)+Array.from({length:13},(_,j)=>level(i,12-j)).join('')+slots(i))).join('');
-    root.innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 272 474" preserveAspectRatio="none" role="group" aria-label="ระดับวิทยาศาสตร์">
+    const prev=previousMove();
+    const towers=fields.map((_,i)=>{
+      const moving=[];
+      const levels=Array.from({length:13},(_,j)=>level(i,12-j,prev,moving)).join('');
+      return at(34+68*i,0,head(i)+levels+slots(i,prev)+moving.join(''));
+    }).join('');
+    root.innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 272 474" preserveAspectRatio="none" role="group" aria-label="${tr('หอวิทยาศาสตร์','Science tracks')}">
       ${defs}<path d="M0 118Q48 70 84 110T190 94 272 54V474H0Z" fill="#c9d6d2" opacity=".44"/>
       <path d="M0 234L38 192 81 217 148 167 175 196 271 130V474H0Z" fill="#536c6a" opacity=".38"/>
       <rect y="365" width="272" height="109" fill="#524332"/>${towers}</svg>`;
@@ -122,6 +141,13 @@
       const choose=()=>{if(!busy && available(el.dataset.move))window.chooseByName(el.dataset.move)};
       el.onclick=choose;
       el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)choose();}};
+    }
+    if(prev){
+      window.board.animateLandings(root);
+      for(const el of root.querySelectorAll('[data-rise]')){
+        el.animate({transform:[`translateY(${el.dataset.rise}px)`,'none']},
+          {duration:305,easing:'cubic-bezier(.22,.68,.22,1)'});
+      }
     }
   };
 })();

@@ -4,21 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Age of Innovation · LazanBoard</title>
-<link rel="stylesheet" href="table.css?v=77e7611fd9ed">
+<link rel="stylesheet" href="table.css?v=7a5a292c82f4">
 <link rel="stylesheet" href="towers.css?v=2c3afdb51144">
-<link rel="stylesheet" href="mats.css?v=f3b04ceba138">
+<link rel="stylesheet" href="mats.css?v=8b615c112de6">
 </head>
-<body>
+<body data-pane="map">
 <header>
 <a href="../../../../platform/?library" title="คลังเกม" aria-label="คลังเกม"><svg width="35" height="39" viewBox="0 0 36 40" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 1 35 10V30L18 39 1 30V10ZM1 10l17 10 17-10M18 20v19M9 5.8l17 10v10L9 16zM9 16l17-10M10 25l8 4 8-4"/></svg><span>LAZANBOARD</span></a>
 <h1>Age of Innovation</h1>
-<div id="round"></div><nav><button id="undo" title="ย้อนถึงก่อนการตัดสินใจล่าสุดของคุณ" disabled>↶ <span>ย้อนกลับ</span></button><button id="fit" aria-pressed="false" title="ปรับขนาดให้เห็นกระดานและผู้เล่นทุกคน">ทั้งโต๊ะ</button><button id="info" title="ข้อมูลกระดาน">แผ่นเกม</button><button id="settings" aria-label="ตั้งค่าเกม" title="ตั้งค่าเกม">⚙</button><button id="start" disabled class="gold">＋ เกมใหม่</button></nav>
+<div id="round"></div><nav><button id="undo" title="ย้อนถึงก่อนการตัดสินใจล่าสุดของคุณ" disabled>↶ <span>ย้อนกลับ</span></button><button id="fit" aria-pressed="false" title="ปรับขนาดให้เห็นกระดานและผู้เล่นทุกคน">ทั้งโต๊ะ</button><button id="info" title="ข้อมูลกระดาน">แผ่นเกม</button><button id="language" lang="en">English</button><button id="help" title="วิธีเล่น" aria-label="วิธีเล่น">?</button><button id="settings" aria-label="ตั้งค่าเกม" title="ตั้งค่าเกม">⚙</button><button id="start" disabled class="gold">＋ เกมใหม่</button></nav>
 </header>
-<div id="turn"><div id="ask" role="status">กำลังเปิดโต๊ะและโหลด AI…</div><div id="controls"></div></div>
+<div id="turn"><div id="ask" role="status">กำลังเปิดโต๊ะและโหลด AI…</div><div id="controls"></div><div id="panes" role="group"></div></div>
 <div id="extras"></div>
 <main>
  <section id="field">
-  <div class="maps"><div id="scores"></div><div id="board"></div></div>
+  <div class="map-scroll"><div class="maps"><div id="scores"></div><div id="board"></div></div></div>
   <div id="supply"></div>
   <div id="towers"></div>
   <div id="mats"></div>
@@ -30,5 +30,6 @@
 <div id="players" hidden></div><div id="tiles" hidden></div>
 <dialog id="dialog" aria-labelledby="dtitle"><div id="dhead"><h2 id="dtitle"></h2><button id="close" aria-label="ปิด">×</button></div><div id="body"></div></dialog>
 <div id="status" role="alert" hidden></div>
-<script src="game.js?v=536e3c2b869a"></script><script src="board.js?v=1172b7bce63b"></script><script src="towers.js?v=63a56eea4c7f"></script><script src="mats.js?v=c4fc040c9822"></script><script src="browser.js?v=d12e2f540fd0"></script><script src="app.js?v=979a1ac7357b"></script>
+<script src="../../../../platform/language.js?v=685cdcb2f6c8"></script>
+<script src="game.js?v=e2e99c054abe"></script><script src="effects.js?v=71420a2e670e"></script><script src="board.js?v=3d129ea9a366"></script><script src="towers.js?v=e7ae1ac6665c"></script><script src="mats.js?v=dfd49845f449"></script><script src="browser.js?v=75b632bb23e3"></script><script src="app.js?v=d76ac2f3886c"></script>
 </body></html>

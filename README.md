@@ -1,40 +1,42 @@
 # LazanBoard
 
-Play strategy board games against AI opponents in your browser. The table and the bots run locally. No sign-in, game server or browser extension is required.
+English · [ภาษาไทย](README.th.md)
 
-**[Play now](https://lztecih.github.io/LazanBoard/)** · [คู่มือภาษาไทย](games/aoi/README.md) · [License](LICENSE)
+[LazanBoard](https://lztecih.github.io/LazanBoard/platform/?library&lang=en) is a collection of board games you can play against AI opponents in English or Thai. Each game has its own rules engine, interface, model and training code.
 
-## Games
+[Play Age of Innovation](https://lztecih.github.io/LazanBoard/games/aoi/game/ui/?lang=en) against three bots. Your first game starts in round one with the buildings already on the map. To draft your own faction or change the number of players, choose **New game**.
 
 | Game | Estimated BGA Elo | 2P | 3P | 4P | 5P | Expansion | Guide |
-| --- | --- | :---: | :---: | :---: | :---: | --- | --- |
-| [Age of Innovation](https://lztecih.github.io/LazanBoard/games/aoi/game/ui/) | Unrated | ✅ | ✅ | ✅ | ✅ | [Future & Past](games/aoi/README.md#expansion) | [README](games/aoi/README.md) |
+| --- | ---: | :---: | :---: | :---: | :---: | --- | --- |
+| [Age of Innovation](https://lztecih.github.io/LazanBoard/games/aoi/game/ui/?lang=en) | [≈400](games/aoi/README.md#evaluation) | ✅ | ✅ | ✅ | ✅ | [Future & Past](games/aoi/README.md#expansion) | [English](games/aoi/README.md) · [ไทย](games/aoi/README.th.md) |
 
-Each player count includes one human. The default table seats you with three bots. A check mark indicates a supported player count. No web opponent has a calibrated BGA rating yet. [See the evaluation by player count and game mode](games/aoi/README.md#evaluation).
+You take one seat. Bots fill the rest. The developer estimates the AOI bot’s strength at about 400 BGA Elo. This is an unofficial estimate across modes.
 
-## เล่นบนเว็บ
+## Your first turn
 
-1. เปิด [LazanBoard](https://lztecih.github.io/LazanBoard/) ครั้งแรกจะโหลดตัวเกมพร้อม AI ประมาณ 20 MB
-2. โต๊ะด่วนเริ่มรอบแรกโดยจัดวางอาคารไว้แล้ว หากต้องการดราฟต์เอง กด **เกมใหม่** เลือกจำนวนผู้เล่น ที่นั่ง และภาคเสริม
-3. กดช่องที่มีกรอบฟ้าเพื่อเลือกการเดิน หรือเปิด **แอ็กชันทั้งหมด** ดูตัวเลือกตามกติกา กด **ยืนยัน** แล้วรอให้บอตเล่นตาของตัวเอง
-4. เกมบันทึกในเบราว์เซอร์นี้โดยอัตโนมัติ กลับมาที่ลิงก์เดิมเพื่อเล่นต่อ
+Click a blue outline on the map to see what you can do there. **All actions** also lists moves away from the map, such as sending a Scholar. Review your move and click **Confirm**.
 
-## Project layout
+Tap a tile to read its effect. The market shows what an Innovation costs you. On a phone, use **Map**, **Science**, **Market**, **Players** and **Log** to switch views. If you open a second tab, **Play here** moves the game to it.
 
-| Directory | Contents |
+The first visit downloads about 20 MB. The game and bots run in your browser without an account or extension. Reopen the same link in the same browser profile to continue. **Starting another game replaces your save.**
+
+## Run locally
+
+From the repository root, run `python3 -m http.server 8000 --bind 127.0.0.1` and open [localhost](http://127.0.0.1:8000/). Use a browser that supports WebAssembly SIMD and Web Workers. A desktop screen gives you room to see the map and player boards together.
+
+| Directory | What’s inside |
 | --- | --- |
-| [platform](platform) | Game catalog and navigation |
-| [games/aoi/game](games/aoi/game) | Rust rules, simulator, native search and the Thai table UI |
-| [games/aoi/ai](games/aoi/ai) | Inference weights and model notes |
-| [games/aoi/training](games/aoi/training) | Training code and tests |
-| [tools](tools) | WebAssembly export, smoke tests and Mac packaging |
+| [platform](platform) | Game catalog |
+| [games/aoi/ai/models](games/aoi/ai/models) | Weights and version files. Run `python3 tools/release_web.py unpack` to extract the native model. |
+| [games/aoi/game](games/aoi/game) | Rust engine, search and table interface |
+| [games/aoi/ai](games/aoi/ai/README.md) | Model weights and build instructions |
+| [games/aoi/ai/training](games/aoi/ai/training/README.md) | Training scripts and tests |
+| [tools](tools) | WebAssembly export, game checks and Mac packaging |
 
-To run the web release locally, start `python3 -m http.server 8000 --bind 127.0.0.1` from the repository root, then visit [localhost](http://127.0.0.1:8000/). The browser build uses a Web Worker and WebAssembly SIMD. A desktop browser gives the most room for the map, player boards and science tracks.
-
-Before publishing changes to the table interface, run `python3 tools/stamp_ui.py` and commit the updated cache keys with the UI files. This keeps returning players on the same release as the page.
+After editing the table interface, run `python3 tools/stamp_ui.py` and commit the updated cache keys with your changes. Returning players will get the matching scripts and styles.
 
 ## License
 
-Original software and weights use [PolyForm Noncommercial 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0). Original illustrations use [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). See [LICENSE](LICENSE) for attribution, scope and exclusions.
+[PolyForm Noncommercial 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0) covers the original code and model weights. [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) covers the original illustrations. See [LICENSE](LICENSE) for attribution and exclusions.
 
-This independent fan project is unaffiliated with Board Game Arena or the game publisher. Third-party names, games and marks remain the property of their respective owners.
+LazanBoard is an independent fan project with no affiliation to Board Game Arena or the publisher. Third parties retain their rights to their games, names and trademarks.

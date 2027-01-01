@@ -1,8 +1,8 @@
 /game/engine/target/
-/training/.venv/
-/training/runs/
-/training/replay_exports/
-/training/models/
+/ai/training/.venv/
+/ai/training/runs/
+/ai/training/replay_exports/
+/ai/training/models/
 __pycache__/
 *.pyc
 *.pt

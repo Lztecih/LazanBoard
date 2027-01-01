@@ -21,6 +21,49 @@ function call(action, params = {}) {
   return JSON.parse(Buffer.from(memory.buffer, result, response_len()).toString('utf-8'));
 }
 
+// Render legal choices from the same engine state with each language pack.
+// This checks text and action IDs. Browser controls are tested in tests/play.py.
+const vm = require('node:vm');
+function formatter(lang) {
+  const context = vm.createContext({
+    document:{documentElement:{}}, location:{search:'?lang='+lang}, URLSearchParams,
+    localStorage:{setItem(){},getItem(){return null}}
+  });
+  for (const file of ['platform/language.js','games/aoi/game/ui/game.js','games/aoi/game/ui/effects.js','games/aoi/game/ui/mats.js']) {
+    vm.runInContext(fs.readFileSync(path.resolve(__dirname,'..',file),'utf8'),context,{filename:file});
+  }
+  assert.equal(context.document.documentElement.lang, lang);
+  return vm.runInContext(`state => {
+    V = state;
+    for(const k of Object.keys(V.setup.innovations)){
+      if(!MORE[k]||!briefTile(k)||!innovationPrice(k)) throw Error('Incomplete Innovation '+k);
+    }
+    for(const p of V.state.players){
+      if(p.faction&&!MORE[p.faction]) throw Error('Missing faction '+p.faction);
+    }
+    return {
+      prompt: asked(V.ask,V.amount),
+      actions: V.legal.map(a=>({id:a.id,label:say(a)})),
+      tiles: [...V.setup.round_tiles,V.setup.final_tile,...V.setup.book_actions,...(V.setup.bonus ?? [...V.setup.spare_bonus,...V.setup.sets.map(s=>s.bonus)])].map(about)
+    };
+  }`,context);
+}
+const english = formatter('en'), thai = formatter('th');
+let checked = 0;
+function checkLabels(view) {
+  if(view.who < 0)return;
+  const ids = view.legal.map(a=>a.id);
+  for(const format of [english, thai]){
+    const {prompt,actions,tiles} = format(view);
+    assert.deepEqual(Array.from(actions,a=>a.id),ids);
+    for(const label of [prompt,...actions.map(a=>a.label),...tiles]){
+      assert(label && !/undefined|\bNaN\b/.test(label),`${view.ask} · invalid label ${label}`);
+      if(format===english)assert.doesNotMatch(label,/[\u0E00-\u0E7F]/u);
+    }
+  }
+  checked += ids.length;
+}
+
 const version = call('version');
 assert(version.has_net && version.model && version.backend === 'WASM');
 assert(call('think').error);
@@ -32,6 +75,7 @@ const quick = call('restore', {players:4,draft:3,expansion:0,seed:202,moves:open
 assert.equal(quick.who, 0, quick.error);
 assert.equal(quick.ask, 'main');
 assert.deepEqual(quick.ids, opening);
+checkLabels(quick);
 assert(quick.legal.length > 1);
 const deep = call('ai', {sims:64});
 assert(quick.legal.some(a => a.id === deep.ids.at(-1)));
@@ -42,19 +86,26 @@ for (let players = 2; players <= 5; ++players) {
     for (let expansion = 0; expansion < 3; ++expansion) {
       const v = call('new', {players,draft,expansion,seed:302});
       assert(v.has_net && v.legal?.length, v.error);
+      checkLabels(v);
       const id = v.legal[0].id;
       assert.deepEqual(call('act', {id}).ids, [id]);
       assert.deepEqual(call('undo'), v);
     }
   }
-  const config = {players, draft:players-1, seed:1001, expansion:players%2};
+}
+const tables = [2,3,4,5].map(players=>({players,draft:players-1,seed:1001,expansion:players%2}));
+if(full)tables.push({players:4,draft:0,seed:302,expansion:2},{players:3,draft:4,side:1,seed:105,expansion:2});
+for(const config of tables){
+  const {players}=config;
   const start = call('new', config);
+  checkLabels(start);
   assert(!('analysis' in start));
   assert(call('act', {id:99999}).error);
   let v = call('act', {id:start.legal[0].id});
   const max = full ? 1500 : 6;
   const begin = Date.now();
   for (let i = 0; i < max && v.who >= 0; ++i) {
+    checkLabels(v);
     const prev = v;
     v = call('ai', {sims:4});
     assert(!v.error, v.error);
@@ -73,3 +124,4 @@ for (let players = 2; players <= 5; ++players) {
   assert.deepEqual(call('undo', {n:4096}), start);
   console.log(players, 'players /', v.ids.length, 'actions /', Date.now() - begin, 'ms');
 }
+console.log(checked, 'legal choices checked in both languages');

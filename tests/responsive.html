@@ -1,0 +1,131 @@
+<!doctype html>
+<meta charset="utf-8"><title>LazanBoard · Local browser test</title>
+<style>body{background:#e1e6e5;margin:0;font:14px system-ui;color:#152d32}button{padding:7px;font:inherit}iframe{border:0;display:block;background:white}output{display:block;white-space:pre-wrap;max-width:1000px}section{display:flex;gap:10px;align-items:start}</style>
+<button id="run">Test on an empty origin</button>
+<button data-w="320">320</button><button data-w="375">375</button><button data-w="390">390</button><button data-w="640">640</button><button data-w="1024">1024</button><button data-w="1440">1440</button>
+<button id="open">Open preview</button>
+<output>Use a fresh loopback port. The test plays a local game and leaves the save there.</output>
+<section><iframe width="375" height="812" title="Player"></iframe></section>
+<script>
+'use strict';
+if(!['127.0.0.1','localhost','::1'].includes(location.hostname))throw Error('Loopback test only');
+const frame=document.querySelector('iframe'),out=document.querySelector('output');
+const key='lazanboard.aoi.saved.v1',url='../games/aoi/game/ui/?lang=';
+const doc=(f=frame)=>f.contentDocument;
+const el=(q,f)=>doc(f)?.querySelector(q);
+const exists=(q,f)=>!!el(q,f)?.getClientRects().length;
+const check=(ok,why)=>{if(!ok)throw Error(why)};
+const saved=()=>JSON.parse(localStorage.getItem(key));
+const wait=async(fn,msg,limit=15000)=>{
+  const until=Date.now()+limit;
+  while(!fn()){
+    if(Date.now()>until)throw Error(msg+' · '+el('#ask')?.innerText+' '+el('#status')?.innerText);
+    await new Promise(r=>setTimeout(r,40));
+  }
+};
+const render=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+const write=t=>out.textContent+='\n'+t;
+const btn=(q,f)=>{
+  const target=el(q,f);
+  check(exists(q,f)&&!target.disabled,'missing or disabled '+q);
+  target.scrollIntoView({block:'center',inline:'nearest'});
+  const rect=target.getBoundingClientRect();
+  const hit=doc(f).elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2);
+  check(hit===target||target.contains(hit),'covered '+q+' by '+hit?.outerHTML.slice(0,70));
+  target.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
+};
+const choose=(q,v)=>{el(q).value=v;el(q).dispatchEvent(new Event('change',{bubbles:true}))};
+function resize(w){frame.width=w;frame.height=({320:568,375:812,390:844,640:360,1024:768,1440:960})[w]}
+document.querySelectorAll('[data-w]').forEach(e=>e.onclick=()=>resize(+e.dataset.w));
+document.querySelector('#open').onclick=()=>{frame.src=url+'en'};
+const noOverflow=where=>{
+  const root=doc().documentElement;
+  check(root.scrollWidth<=root.clientWidth+1,where+' overflow '+root.scrollWidth+'/'+root.clientWidth);
+  if(exists('dialog[open]'))check(el('#body').scrollWidth<=el('#body').clientWidth+1,where+' dialog overflow');
+  check(!/undefined|\bNaN\b/.test(doc().body.innerText),where+' bad label');
+  check(!exists('#status'),el('#status')?.innerText);
+};
+const panel=id=>btn('#panes [data-pane="'+id+'"]');
+async function test(){
+  check(!localStorage.getItem(key),'Use a fresh port for a new test');
+  out.textContent='Running';
+  frame.src=url+'en';
+  await wait(()=>exists('#actions'),'Quick start');
+  for(const lang of ['en','th']){
+    await wait(()=>exists('#actions')&&doc().documentElement.lang===lang,'Language '+lang);
+    for(const width of [320,375,390,640,1024,1440]){
+      resize(width);await render();
+      if(width<761){
+        for(const [id,anchor] of Object.entries({map:'#board',science:'#towers',market:'#market',players:'#mats',log:'#journal'})){
+          panel(id);check(exists(anchor),'hidden '+anchor);noOverflow(id+width);
+        }
+        panel('map');btn('#fit');noOverflow('zoom'+width);btn('#fit');
+      }
+      btn('#start');noOverflow('setup'+width);btn('#resume');
+      btn('#help');noOverflow('help'+width);btn('#close');
+      if(width>=1024){
+        const boards=Array.from(doc().querySelectorAll('.pm-board'),x=>x.getBoundingClientRect());
+        check(boards.length===4&&boards[0].top===boards[1].top&&boards[2].top>boards[0].top&&boards[0].left===boards[2].left,'2x2 mats');
+        btn('#fit');await render();noOverflow('overview');btn('#fit');
+      }
+      write(lang+' '+width+' OK');
+    }
+    resize(375);await render();panel('market');
+    for(const tile of doc().querySelectorAll('#market [data-tile]')){
+      const id=tile.dataset.tile;
+      check(tile.querySelector('span')?.innerText,'No summary '+id);
+      btn('#market [data-tile="'+id+'"]');
+      check(el('#body').innerText.length>12,'No details '+id);
+      if(id[0]==='I')check(exists('.tile-details')&&el('.tile-details').children.length>=2,'No cost/effect '+id);
+      noOverflow('detail '+id);btn('#close');
+    }
+    panel('players');btn('.pm-mine .pm-skill');noOverflow('skill');btn('#close');
+    panel('map');btn('#actions');noOverflow('action list');btn('#close');
+    if(exists('#convert')){btn('#convert');noOverflow('conversions');btn('#close')}
+    btn('#pass');noOverflow('pass');btn('#close');
+    btn('#fit');btn('.hex.can[data-h="A4"]');btn('#dialog [data-choice]');btn('.back');btn('#fit');
+    write(lang+' market, ability, map, action lists OK');
+    if(lang==='en')btn('#language');
+  }
+  const start=saved().ids;
+  panel('science');btn('#towers [data-move="scholar banking 3"]');btn('#confirm');
+  await wait(()=>saved().ids.length>start.length+1&&exists('#actions'),'Bot reply',45000);
+  const after=saved().ids;
+  btn('#language');await wait(()=>doc().documentElement.lang==='en'&&exists('#actions'),'Resume');
+  check(JSON.stringify(after)===JSON.stringify(saved().ids),'save changed');
+  btn('#undo');await wait(()=>saved().ids.length===start.length,'Undo');
+  write('Scholar, bot reply, language switch and undo OK');
+  const copy=document.createElement('iframe');copy.width=390;copy.height=844;copy.title='Second tab';
+  document.querySelector('section').appendChild(copy);copy.src=url+'th';
+  await wait(()=>exists('#takeOver',copy)&&exists('#board svg',copy),'Second viewer');
+  check(!exists('#actions',copy)&&el('#start',copy).disabled,'Viewer can edit');
+  btn('#start');choose('#seat',3);choose('#draft',0);btn('#create');
+  await wait(()=>exists('#extras [data-choice]')&&saved().seat===3,'Standard setup, seat 4');
+  panel('players');
+  check(exists('.pm-board.pm-mine[data-seat="3"]:first-child'),'Seat order');
+  await wait(()=>!!el('.pm-board.pm-mine[data-seat="3"]:first-child',copy),'Live second view');
+  btn('#takeOver',copy);
+  await wait(()=>exists('#takeOver')&&exists('#actions',copy),'Transfer to second tab');
+  btn('#takeOver');await wait(()=>exists('#actions')&&exists('#takeOver',copy),'Transfer back');
+  copy.remove();write('Standard, seat 4, viewer sync and handoff both ways OK');
+  btn('#start');choose('#count',2);choose('#seat',0);choose('#draft',2);choose('#exp',2);choose('#speed','0.25');
+  btn('#create');btn('#editSetup');btn('#create');btn('#replace');
+  await wait(()=>saved().options.players===2&&exists('#actions'),'Two players');
+  let decisions=0;
+  while(!exists('.standings')&&decisions<110){
+    await wait(()=>exists('#actions')||exists('.standings'),'Next decision',90000);
+    if(exists('.standings'))break;
+    const length=saved().ids.length;
+    btn(exists('#pass')?'#pass':'#actions');
+    btn('#dialog [data-choice]');noOverflow('confirm');btn('#confirm');
+    await wait(()=>saved().ids.length>length,'Submit '+length);
+    decisions++;
+  }
+  check(exists('.standings'),'Game did not finish');noOverflow('result');
+  write('PASS · 2P expansion to final scoring, '+decisions+' human inputs, '+saved().ids.length+' moves');
+}
+document.querySelector('#run').onclick=async e=>{
+  e.target.disabled=true;
+  try{await test()}catch(err){write('FAIL '+err.stack)}
+};
+</script>

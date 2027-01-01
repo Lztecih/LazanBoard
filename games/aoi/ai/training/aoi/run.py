@@ -92,7 +92,7 @@ def main():
     if a.update or not (binary.exists() and lib.exists()):
         binary.parent.mkdir(parents=True, exist_ok=True)
         for f in (binary, lib):  # a program that still runs keeps its old file
-            shutil.copy2(ROOT.parent / "game/engine/target/release" / f.name, f"{f}.new")
+            shutil.copy2(ROOT.parents[1] / "game/engine/target/release" / f.name, f"{f}.new")
             os.replace(f"{f}.new", f)
     stop = run / "stop"
     stop.unlink(missing_ok=True)

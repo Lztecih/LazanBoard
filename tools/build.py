@@ -24,14 +24,28 @@ LAUNCH = '''#!/bin/zsh
 set -eu
 cd -- "$(dirname -- "$0")"
 echo "LazanBoard  •  http://127.0.0.1:8879"
-echo "ปิดเกมด้วย Control+C ในหน้าต่างนี้"
+echo "Press Control+C to stop the server · ปิดเกมด้วย Control+C ในหน้าต่างนี้"
 exec ./games/aoi/game/aoi serve --net games/aoi/ai/models/aoi2.bin --port 8879 --open
 '''
-GUIDE = """LazanBoard สำหรับ Mac รุ่น Apple Silicon
+GUIDE = """LazanBoard for Apple Silicon Macs
+
+Keep the extracted folder together. Double-click Play.command and leave Terminal
+open while you play. If the game doesn't open, visit http://127.0.0.1:8879
+on the same Mac. Click English in the header to switch languages.
+
+Quick start seats you with three bots. For a custom game, select New game,
+set your options and choose Start game. Starting over replaces your save.
+
+Press Control+C in Terminal to stop the server. If port 8879 is busy, check
+whether LazanBoard is already running. You don't need Python or Rust to play.
+This local build is ad hoc signed and hasn't been notarized by Apple.
+
+LazanBoard สำหรับ Mac รุ่น Apple Silicon
 
 1. แตกไฟล์ LazanBoard-Mac.zip แล้วเก็บทั้งโฟลเดอร์ไว้ด้วยกัน
 2. ดับเบิลคลิก Play.command หน้าต่าง Terminal จะเปิดพร้อมหน้าเกมในเบราว์เซอร์
-3. เริ่มรอบแรกบนโต๊ะด่วนได้เลย หรือกด เกมใหม่ เพื่อดราฟต์และเลือกภาคเสริม
+3. ถ้าหน้าเกมเป็นภาษาอังกฤษ ให้กด ไทย ที่แถบบน
+4. เล่นโต๊ะด่วนได้เลย หรือกด เกมใหม่ แล้วเลือก เริ่มเกม เกมใหม่จะทับเกมเดิม
 
 ถ้าเบราว์เซอร์ไม่เปิด ให้เข้า http://127.0.0.1:8879 บน Mac เครื่องเดียวกัน
 เปิด Terminal ค้างไว้ระหว่างเล่น เมื่อเล่นเสร็จกด Control+C ในหน้าต่างนั้นเพื่อหยุดเกม
@@ -52,22 +66,23 @@ def sources():
     """Only source and reviewed model names. Exclude export helpers and run data."""
     files = {
         ROOT / "tools/embed.py", ROOT / "tools/build.py",
-        ROOT / AOI / "ai/README.md", ROOT / AOI / "training/README.md",
-        ROOT / AOI / "training/requirements.txt",
+        ROOT / AOI / "ai/README.md", ROOT / AOI / "ai/training/README.md",
+        ROOT / AOI / "ai/training/requirements.txt",
         *(ROOT / ENGINE / name for name in ["Cargo.toml", "Cargo.lock", "build.rs"]),
-        *(ROOT / MODEL / name for name in [*WEIGHTS, "go_prior.bin"]),
+        *(ROOT / MODEL / name for name in [*WEIGHTS, "go_prior.bin", "index.html", "README.md"]),
     }
-    for rel in ("README.md", "LICENSE", "LICENSE.md", ".gitignore", "games/aoi/.gitignore"):
+    for rel in ("README.th.md", "games/aoi/README.th.md", "games/aoi/ai/README.th.md",
+                "games/aoi/ai/training/README.th.md", "README.md", "LICENSE", "LICENSE.md", ".gitignore", "games/aoi/.gitignore"):
         if (ROOT / rel).is_file():
             files.add(ROOT / rel)
-    for folder in (ROOT / "tests", ROOT / AOI / "training/aoi", ROOT / AOI / "training/tests"):
+    for folder in (ROOT / "tests", ROOT / AOI / "ai/training/aoi", ROOT / AOI / "ai/training/tests"):
         files.update(f for f in folder.glob("*.py") if not f.name.startswith("."))
     for folder, suffixes in [(ROOT / ENGINE / "src", {".m", ".metal", ".rs"}),
                              *((ROOT / p, MIME) for p in PUBLIC)]:
         for f in folder.rglob("*"):
             if f.suffix.lower() in suffixes and not any(s.startswith(".") for s in f.relative_to(folder).parts):
                 files.add(f)
-    files.update(ROOT / name for name in ('index.html', '.nojekyll', 'tools/web.py', 'tools/web_check.cjs', 'tools/release_web.py', 'tools/stamp_ui.py', 'games/aoi/README.md'))
+    files.update(ROOT / name for name in ('index.html', '.nojekyll', 'tests/responsive.html', 'tools/web.py', 'tools/web_check.cjs', 'tools/release_web.py', 'tools/stamp_ui.py', 'games/aoi/README.md'))
     files.update((ROOT / AOI / 'ai/web').glob('*.part'))
     files.add(ROOT / AOI / 'ai/web/release.json')
     files.add(ROOT / AOI / 'game/ui/aoi.wasm')

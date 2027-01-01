@@ -234,7 +234,7 @@ def main():
     run = (ROOT / a.dir).resolve()
     binary = run / "bin/aoi"
     if not binary.exists():
-        binary = ROOT.parent / "game/engine/target/release/aoi"
+        binary = ROOT.parents[1] / "game/engine/target/release/aoi"
     log = run / "eval.jsonl"
     while a.best:
         promote(binary, run, (ROOT / a.best).resolve(), a.sims, a.setups, a.seed)

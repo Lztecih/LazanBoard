@@ -3,20 +3,20 @@ import hashlib
 import re
 from pathlib import Path
 
-UI = Path(__file__).resolve().parents[1] / "games/aoi/game/ui"
+ROOT = Path(__file__).resolve().parents[1]
+UI = ROOT / "games/aoi/game/ui"
 
 
-def stamp(match):
+def stamp(match, directory):
     filename = match.group(1)
-    digest = hashlib.sha256((UI / filename).read_bytes()).hexdigest()[:12]
+    digest = hashlib.sha256((directory / filename).read_bytes()).hexdigest()[:12]
     return filename + "?v=" + digest
 
 
 if __name__ == "__main__":
     # Stamp the worker reference before hashing the file that loads it.
-    for filename in ("browser.js", "index.html"):
-        path = UI / filename
+    for path in (UI / "browser.js", UI / "index.html", ROOT / "platform/index.html", ROOT / "games/aoi/ai/models/index.html"):
         source = path.read_text(encoding="utf-8")
-        result = re.sub(r"""(?<=["'])([a-z]+\.(?:js|css))(?:\?v=[a-f0-9]+)?(?=["'])""", stamp, source)
+        result = re.sub(r"""(?<=["'])((?:[./]+(?:platform/)?)?[a-z]+\.(?:js|css))(?:\?v=[a-f0-9]+)?(?=["'])""", lambda m: stamp(m, path.parent), source)
         if source != result:
             path.write_text(result, encoding="utf-8")

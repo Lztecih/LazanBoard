@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AOI 2 · LazanBoard</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#102d31;color:#f7f1df;font:17px/1.6 system-ui,sans-serif}
+main{max-width:39rem;margin:auto;padding:clamp(1.2rem,6vw,3rem)}
+header{display:flex;align-items:center;justify-content:space-between;color:#f4cf8a;font:bold 16px Georgia;letter-spacing:.1em;border-bottom:1px solid #ffffff40;padding-bottom:1rem}
+h1{margin:2rem 0 0;font: bold clamp(1.6rem,6vw,2.1rem) Georgia,serif}
+a{color:#f4cf8a}
+button,#download{display:inline-block;text-decoration:none;font:inherit;font-weight:600;padding:.55rem 1rem;color:#102d31;background:#f4cf8a;border:1px solid #efcc8f;border-radius:6px;cursor:pointer}
+#lang{font: 15px system-ui;color:#f4cf8a;background:transparent}
+[hidden]{display:none!important}
+#status{font-size:15px;overflow-wrap:anywhere;color:#d0dfda}
+footer{margin-top:2rem;border-top:1px solid #ffffff40;padding-top:1rem}
+</style>
+<main>
+<header>LAZANBOARD <button id="lang"></button></header>
+<h1>Age of Innovation</h1>
+<p id="desc"></p>
+<button id="prepare"></button><a id="download" download="aoi2.bin" hidden></a>
+<p role="status" id="status"></p>
+<footer><a id="guide"></a> · <a id="play"></a></footer>
+</main>
+<script src="../../../../platform/language.js?v=685cdcb2f6c8"></script>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+bindLanguageSwitch(el('lang'));
+el('desc').textContent=tr('ไฟล์ aoi2.bin สำหรับเอนจิน Rust ใช้น้ำหนักชุดเดียวกับเกมบนเว็บ ถ้าต้องการเล่นอย่างเดียว เปิดโต๊ะได้เลย','The Rust engine uses aoi2.bin. These are the same weights used at the table. You can play without downloading a separate file.');
+el('play').textContent=tr('เปิดโต๊ะ','Play the game');
+el('play').href='../../game/ui/?lang='+language;
+el('guide').textContent=tr('วิธีใช้โมเดล','Model guide');
+el('guide').href='https://github.com/Lztecih/LazanBoard/blob/main/games/aoi/ai/README'+(EN?'':'.th')+'.md';
+el('prepare').textContent=tr('เตรียมไฟล์โมเดล','Prepare weights');
+el('prepare').onclick=async()=>{
+  const status=el('status');
+  el('prepare').disabled=true;
+  status.textContent=tr('กำลังแยกไฟล์และตรวจสอบข้อมูล…','Extracting and checking the weights…');
+  try {
+    const manifest=await fetch('../web/release.json',{cache:'no-cache'});
+    if(!manifest.ok)throw Error();
+    const {model,files,bytes}=await manifest.json();
+    const parts=await Promise.all(files.map(async file=>{
+      if(!/^[0-9a-f]{16}\.part$/.test(file))throw Error();
+      const response=await fetch('../web/'+file);
+      if(!response.ok)throw Error();
+      return response.arrayBuffer();
+    }));
+    const moduleBytes=new Blob(parts);
+    const weights=moduleBytes.slice(model.offset,model.offset+model.size,'application/octet-stream');
+    if(moduleBytes.size!==bytes || !weights.size || weights.size!==model.size)throw Error();
+    const digest=await crypto.subtle.digest('SHA-256',await weights.arrayBuffer());
+    const hash=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
+    if(hash!==model.sha256)throw Error();
+    const link=el('download');
+    link.href=URL.createObjectURL(weights);
+    link.textContent=tr('ดาวน์โหลด','Download')+' aoi2.bin · '+(weights.size/1e6).toFixed(2)+' MB';
+    status.textContent=tr('ตรวจสอบไฟล์แล้ว','Verified')+' · SHA-256 '+hash;
+    el('prepare').hidden=true;
+    link.hidden=false;
+  } catch {
+    status.textContent=tr('เตรียมไฟล์ไม่สำเร็จ ลองใหม่หรือดูวิธีแยกไฟล์จากซอร์สในคู่มือ','Could not prepare the file. Retry or use the unpack command in the model guide.');
+    el('prepare').disabled=false;
+  }
+};
+</script>
+</html>

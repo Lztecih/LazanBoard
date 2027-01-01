@@ -31,9 +31,11 @@ fn boardroom_asset(path: &str) -> Option<(&'static str, &'static [u8])> {
     match path {
         "/platform/games.js" | "/games.js" => Some(("text/javascript; charset=utf-8", include_bytes!("../../../../../platform/games.js"))),
         "/platform/index.html" | "/" | "/index.html" | "/platform/" => Some(("text/html; charset=utf-8", include_bytes!("../../../../../platform/index.html"))),
+        "/platform/language.js" => Some(("text/javascript; charset=utf-8", include_bytes!("../../../../../platform/language.js"))),
         "/games/aoi/game/ui/app.js" => Some(("text/javascript; charset=utf-8", include_bytes!("../../ui/app.js"))),
         "/games/aoi/game/ui/board.js" => Some(("text/javascript; charset=utf-8", include_bytes!("../../ui/board.js"))),
         "/games/aoi/game/ui/browser.js" => Some(("text/javascript; charset=utf-8", include_bytes!("../../ui/browser.js"))),
+        "/games/aoi/game/ui/effects.js" => Some(("text/javascript; charset=utf-8", include_bytes!("../../ui/effects.js"))),
         "/games/aoi/game/ui/game.js" => Some(("text/javascript; charset=utf-8", include_bytes!("../../ui/game.js"))),
         "/games/aoi/game/ui/index.html" | "/games/aoi/game/ui/" => Some(("text/html; charset=utf-8", include_bytes!("../../ui/index.html"))),
         "/games/aoi/game/ui/mats.css" => Some(("text/css; charset=utf-8", include_bytes!("../../ui/mats.css"))),

@@ -7,6 +7,7 @@ Uses the real engine. Do not point this at a server hosting an active game.
 Requires Playwright for Python with its Chromium browser.
 """
 import argparse
+import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -53,7 +54,7 @@ def check_table(page, url, local_assets):
 
     try:
         with api("restore") as initial:
-            page.goto(url+"?native")
+            page.goto(url+"?native&lang=th")
         before = initial.value.json()
         assert before["who"] == 0 and before["ask"] == "main"
         expect(find("#seats .seat")).to_have_count(4)
@@ -80,7 +81,7 @@ def check_table(page, url, local_assets):
         find("#save").click()
         tower = find('#towers [data-move="scholar banking 3"]')
         tower.press("Enter")
-        expect(find("#dialog .summary")).to_contain_text("banking")
+        expect(find("#dialog .summary")).to_contain_text(re.compile("banking",re.I))
         find("#dialog .back").click()
         tower.click()
         with api("act") as played:
@@ -108,6 +109,21 @@ def check_table(page, url, local_assets):
             page.reload()
         restored = reload_result.value.json()
         assert all(restored[key] == value for key, value in snapshot.items())
+        for lang, label in (("en", "All actions"), ("th", "แอ็กชันทั้งหมด")):
+            with api("restore") as switched:
+                find("#language").click()
+            after_switch = switched.value.json()
+            assert all(after_switch[key] == value for key, value in snapshot.items())
+            expect(find("html")).to_have_attribute("lang", lang)
+            expect(find("#actions")).to_have_text(label)
+            expect(find("#start")).to_be_enabled()
+            find("#actions").click()
+            options = find("#body [data-choice]")
+            expect(options).to_have_count(len(after_switch["legal"]))
+            choices = sorted(map(int, options.evaluate_all("(els) => els.map(e => e.dataset.choice)")))
+            assert choices == sorted(a["id"] for a in after_switch["legal"])
+            find("#close").click()
+        print("Language switch preserved moves, scores and choices")
         expect(find("#undo")).to_be_enabled()
         with api("undo") as rollback:
             find("#undo").click()

@@ -367,7 +367,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('--logs', type=Path, default=ROOT / 'replay_exports/game_logs')
     p.add_argument('--dir', type=Path, default=ROOT / 'runs/next')
-    p.add_argument('--tool', default=str(ROOT.parent / 'game/engine/target/release/aoi-logs'))
+    p.add_argument('--tool', default=str(ROOT.parents[1] / 'game/engine/target/release/aoi-logs'))
     p.add_argument('--watch', type=float, default=0.0, help='look again after so many seconds')
     p.add_argument('--again', action='store_true', help='try those again that did not work')
     p.add_argument('--cap', type=int, default=30000, help='possible courses of a game that are followed at once')

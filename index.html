@@ -1,1 +1,13 @@
-<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Age of Innovation for 2–5 players against AI opponents, with Future &amp; Past."><title>LazanBoard · Age of Innovation</title><style>body{background:#10262a;color:#fff;font:18px system-ui;margin:10%}a{color:#ffe0a1}</style><script>location.replace("./games/aoi/game/ui/")</script><a href="./games/aoi/game/ui/">เล่น Age of Innovation</a></html>
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Play board games against AI opponents in your browser. English and Thai, with local saves and training code for each game.">
+<title>LazanBoard · Board games against AI</title>
+<style>body{background:#10262a;color:#fff;font:18px system-ui;margin:10%}a{color:#ffe0a1}</style>
+<script>
+const lang = new URLSearchParams(location.search).get('lang');
+location.replace('./games/aoi/game/ui/' + (['en','th'].includes(lang) ? '?lang='+lang : ''));
+</script>
+<a href="./games/aoi/game/ui/?lang=en">Play Age of Innovation</a> · <a lang="th" href="./games/aoi/game/ui/?lang=th">เล่น Age of Innovation</a>
+</html>

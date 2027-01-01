@@ -116,6 +116,19 @@
     </g>
     </defs>`;
   const motif = {forest:'fir',plains:'fields',desert:'dunes',swamp:'marsh',mountain:'peaks',wasteland:'cliffs',lake:'lagoon'};
+  const terrainNames=tr(
+    {forest:'ป่า',plains:'ที่ราบ',desert:'ทะเลทราย',swamp:'หนองน้ำ',mountain:'ภูเขา',wasteland:'แดนรกร้าง',lake:'ทะเลสาบ',river:'แม่น้ำ'},
+    {forest:'Forest',plains:'Plains',desert:'Desert',swamp:'Swamp',mountain:'Mountain',wasteland:'Wasteland',lake:'Lake',river:'River'}
+  );
+  const buildings=tr(
+    {workshop:'โรงงาน',guild:'สมาคม',school:'โรงเรียน',university:'มหาวิทยาลัย',palace:'วัง',tower:'หอคอย',monument:'อนุสาวรีย์'},
+    {workshop:'Workshop',guild:'Guild',school:'School',university:'University',palace:'Palace',tower:'Tower',monument:'Monument'}
+  );
+  function buildingName(type){
+    const [kind,neutral]=type.split(' ');
+    const name=buildings[kind]||kind;
+    return neutral==='neutral'?tr(name+'กลาง','Neutral '+name):name;
+  }
   const esc = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
   const translated = (x,y,content) => `<g transform="translate(${x} ${y})">${content}</g>`;
   const button = label => `tabindex="0" role="button" aria-label="${esc(label)}"`;
@@ -177,8 +190,39 @@
     };
   }
 
+  // Each surface keeps its own last rendered snapshot. The controller replaces
+  // prefs on a new game or restore, even when replaying the very same opening.
+  function trackChanges(){
+    let last,table;
+    return ()=>{
+      const settings=typeof prefs==='undefined'?null:prefs;
+      const previous=last, sameTable=table===settings;
+      last=V;
+      table=settings;
+      if(!previous || !sameTable || previous.setup.side!==V.setup.side ||
+         previous.state.players.length!==V.state.players.length ||
+         !previous.ids || V.ids?.length!==previous.ids.length+1 ||
+         !previous.ids.every((id,i)=>id===V.ids[i]) || !window.Element?.prototype.animate ||
+         window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return null;
+      return previous.state;
+    };
+  }
+  const previousMove=trackChanges();
+  // Animate a new group inside the map translation, never the input target.
+  const landing=body=>`<g class="landing">${body}</g>`;
+  function animateLandings(root){
+    for(const el of root.querySelectorAll('.landing')){
+      el.animate([
+        {transform:'translateY(-8px) scale(.88)',opacity:.42},
+        {transform:'translateY(1px) scale(1.03)',opacity:1,offset:.72},
+        {transform:'none',opacity:1}
+      ],{duration:245,easing:'ease-out'});
+    }
+  }
+
   window.board = function renderAtlas() {
     const S=V.state, rows=MAPS[V.setup.side], host=document.getElementById('board');
+    const prev=previousMove();
     const own={}, held={}, can={}, mine=human.has(V.who) && !auto;
     S.players.forEach((p,q)=>{
       for(const h of Object.keys(p.buildings))own[h]=[q,p.buildings[h]];
@@ -196,15 +240,30 @@
       if(t){
         shores+=place(coast);
         shadows+=place(shadow);
-        islands+=place(island(t,((91*r + 137*c + 19*r*c) % 41)));
+        const seed=(91*r + 137*c + 19*r*c) % 41;
+        const old=prev && (prev.terrain[h] || LET[ch]);
+        const fade=old && old!==t ? `<g class="old-terrain" opacity="0">${island(old,seed)}</g>` : '';
+        islands+=place(island(t,seed)+fade);
       } else if(!can[h] && !own[h])return;
       const label=displayHex(h)||h, city=S.in_city.includes(h), annex=S.annexed.includes(h);
-      if(own[h])pieces+=place(piece(...own[h],annex,city));
-      if(h in held)pieces+=place(`<g transform="translate(0 3)"><circle r="14" fill="#fffdf5" opacity=".95"/>
-        <circle r="13" stroke="${color(held[h])}" stroke-width="3" stroke-dasharray="5 2" fill="none"/>
-        <path d="${SCHOLAR}" fill="${color(held[h])}" stroke="#253732" stroke-width="1"/></g>`);
-      const title=[label,t||'River',own[h] && `P${own[h][0]+1} · ${own[h][1]}`,city && 'City',annex && 'Annex',
-        h in held && `P${held[h]+1} · Projection ${S.placed_now?.includes(h)?'(สร้างทับได้ตั้งแต่ตาถัดไป)':''}`,
+      if(own[h]){
+        const [q,kind]=own[h], token=piece(q,kind,annex,city);
+        const changed=prev && (prev.players[q].buildings[h]!==kind || (annex && !prev.annexed.includes(h)));
+        pieces+=place(changed?landing(token):token);
+      }
+      if(h in held){
+        const q=held[h];
+        const token=`<g transform="translate(0 3)"><circle r="14" fill="#fffdf5" opacity=".95"/>
+          <circle r="13" stroke="${color(q)}" stroke-width="3" stroke-dasharray="5 2" fill="none"/>
+          <path d="${SCHOLAR}" fill="${color(q)}" stroke="#253732" stroke-width="1"/></g>`;
+        pieces+=place(prev && !prev.players[q].projections?.includes(h)?landing(token):token);
+      }
+      if(prev && city && !prev.in_city.includes(h)){
+        pieces+=place('<circle class="new-city" r="18" fill="none" stroke="#ffe496" stroke-width="2.4" opacity="0"/>');
+      }
+      const title=[label,terrainNames[t||'river']||t,own[h] && `P${own[h][0]+1} · ${buildingName(own[h][1])}`,
+        city && tr('เมือง','City'),annex && tr('ส่วนต่อเติม','Annex'),
+        h in held && `P${held[h]+1} · Projection${S.placed_now?.includes(h)?tr(' (สร้างทับได้ตั้งแต่ตาถัดไป)',' (build here from your next turn)'):''}`,
         can[h]?.map(a=>th(a.name)).join(' / ')].filter(Boolean).join(' · ');
       stamps+=`<text class="stamp" x="${x}" y="${y-11}">${esc(label)}</text>`;
       const active=!!can[h], focus=active?button(title):'';
@@ -213,14 +272,15 @@
     }));
     S.players.forEach((p,q)=>p.bridges.forEach(b=>{
       const [a,z]=b.split('-');
-      spans+=span(a,z,b===V.white?'#fff':color(q));
+      const bridge=span(a,z,b===V.white?'#fff':color(q));
+      spans+=prev && !prev.players[q].bridges.includes(b)?`<g class="new-bridge">${bridge}</g>`:bridge;
     }));
     let open='';
     if(mine)for(const act of V.legal){
       const m=act.name.match(/^bridge ([A-I]\d+)-([A-I]\d+)$/);
       if(m)open+=span(m[1],m[2],'#6ceaff',act);
     }
-    host.innerHTML=`<svg class="atlas" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 668 402" role="group" aria-label="แผนที่ Age of Innovation">
+    host.innerHTML=`<svg class="atlas" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 668 402" role="group" aria-label="${tr('แผนที่ Age of Innovation','Age of Innovation map')}">
       ${defs}
       <g pointer-events="none">
         <rect width="668" height="402" fill="url(#map-sea)"/><rect width="668" height="402" fill="url(#map-ripples)"/>
@@ -230,7 +290,21 @@
     </svg>`;
     for(const el of host.querySelectorAll('.hex.can'))bind(el,ev=>pick(can[el.dataset.h],ev));
     for(const el of host.querySelectorAll('[data-id]'))bind(el,()=>go('act',{id:el.dataset.id}));
+    if(prev){
+      animateLandings(host);
+      for(const el of host.querySelectorAll('.old-terrain'))el.animate({opacity:[1,0]},250);
+      for(const el of host.querySelectorAll('.new-city'))
+        el.animate({transform:['scale(.94)','scale(1.36)'],opacity:[1,0]},{duration:350,easing:'ease-out'});
+      for(const el of host.querySelectorAll('.new-bridge')){
+        el.style.transformBox='fill-box';
+        el.style.transformOrigin='center';
+        el.animate({transform:['scale(.25)','scale(1)'],opacity:[.45,1]},{duration:265,easing:'ease-out'});
+      }
+    }
   };
+  window.board.trackChanges=trackChanges;
+  window.board.landing=landing;
+  window.board.animateLandings=animateLandings;
 
   // Highlight a specific legal target on card focus or hover, without
   // dispatching a click or altering the position. Call focus() to clear.

@@ -10,7 +10,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 # a long training run points this at its own copy of the engine
-_path = os.environ.get("AOI_LIB", str(ROOT.parent / "game/engine/target/release/libaoi_engine.dylib"))
+_path = os.environ.get("AOI_LIB", str(ROOT.parents[1] / "game/engine/target/release/libaoi_engine.dylib"))
 _lib = C.CDLL(_path)
 VERSION = 4  # of the functions below, see engine/src/ffi.rs
 if not hasattr(_lib, "aoi_version") or _lib.aoi_version() != VERSION:
