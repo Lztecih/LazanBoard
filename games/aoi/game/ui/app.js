@@ -60,6 +60,7 @@ async function move(path,q,config){
     if(!V){$('#ask').textContent='เปิดโต๊ะไม่สำเร็จ';$('#controls').innerHTML='<button onclick="location.reload()">ลองใหม่</button>'}
   }finally{busy=false;document.body.classList.remove('busy')}
   if(V){
+    if(config)window.scrollTo(0,0);
     draw();
     if(V.who<0 && success)results();
     else schedule();
@@ -90,7 +91,7 @@ function playerDetails(q){
 function explain(title,content){modal(title,`<div class="card">${content}</div>`)}
 function results(){
   let rows=V.state.players.map((p,q)=>({q,v:p.vp})).sort((a,b)=>b.v-a.v);
-  modal('คะแนนจบเกม',`<div class="standings">${join(rows,({q,v})=>`<div>${dot(q)} ${actor(q)}<b>${v} VP</b></div>`)}</div><button class="primary" onclick="newTable()">เริ่มเกมใหม่</button>`);
+  modal('คะแนนจบเกม',`<div class="standings">${join(rows,({q,v})=>`<section><div>${dot(q)} ${actor(q)} <b>${v} VP</b></div><small>พื้นที่ ${V.final_parts[q][0]} · วิชา ${V.final_parts[q][1]} · ทรัพยากรสุทธิ ${V.final_parts[q][2]}</small></section>`)}</div><button class="primary" onclick="newTable()">เริ่มเกมใหม่</button>`);
 }
 function chooseByName(name){
   if(available(name))pick(V.legal.filter(a=>a.name===name));
@@ -228,7 +229,7 @@ function drawSeats(){
     const stats=[['tool','เครื่องมือ',p.tools],['coin','เหรียญ',p.coins],['scholar','Scholar',p.scholars],['key','กุญแจ',p.keys]];
     return `<button class="seat ${turn?'active':''}" style="--tint:${c}" onclick="playerDetails(${q})">
       <span class="badge">${portrait(q)}<span><b>${nameOf(q)} ${p.passed?'<small>ผ่านแล้ว</small>':turn?'<small>กำลังเล่น</small>':''}</b><em>${p.display?cap(p.display)+' · ':''}${p.faction?cap(p.faction):'เลือกเผ่า'}</em></span><strong>${p.vp} <i>★</i></strong></span>
-      <span class="res bowls">${join(p.bowls,(v,j)=>`<span title="Power ถ้วย ${'I'.repeat(j+1)}"><i>${'I'.repeat(j+1)}</i>${v}</span>`)}<span title="ระยะเรือ">${icon('ship')}${p.sail+(p.competencies.includes('C16')?1:0)}</span></span>
+      <span class="res bowls">${join(p.bowls,(v,j)=>`<span title="Power ถ้วย ${'I'.repeat(j+1)}"><i>${'I'.repeat(j+1)}</i>${v}</span>`)}<span title="ระยะเรือในขั้นปัจจุบัน">${icon('ship')}${p.sail+(p.competencies.includes('C16')?1:0)+(p.bonus==='a' && V.ask==='main'?1:0)}</span></span>
       <span class="res">${join(stats,([k,label,v])=>`<span title="${label}">${icon(k,k==='scholar'?c:undefined)}${v}</span>`)}</span>
       <span class="res books">${join(p.books,(v,d)=>`<span title="${DISC[d]}">${icon('book',bookColors[d])}${v}</span>`)}</span>
       <span class="res incoming" title="รายได้รอบถัดไป">${join(['tools','coins','scholars','power'],(k,j)=>`<span>${icon(['tool','coin','scholar','power'][j])}+${i[k]}</span>`)}</span>
@@ -253,12 +254,34 @@ function drawTurn(){
   $('#extras').innerHTML=extras.length?optionTags(extras):'';
   $('#undo').disabled=!undoCount();
 }
+let overview=false;
+function fitTable(){
+  const surface=$('main');
+  surface.style.zoom='';
+  surface.style.width='';
+  if(!overview||!V)return;
+  const w=Math.max(1300,Math.min(innerWidth,2000));
+  surface.style.width=w+'px';
+  const h=innerHeight-Math.max(0,surface.getBoundingClientRect().top)-8;
+  const height=Math.max($('#field').offsetHeight,$('#seats').offsetHeight)+18;
+  surface.style.zoom=String(Math.max(.15,Math.min((document.documentElement.clientWidth-4)/w,h/height,1)));
+}
+$('#fit').onclick=()=>{
+  overview=!overview;
+  document.body.classList.toggle('overview',overview);
+  $('#fit').setAttribute('aria-pressed',String(overview));
+  $('#fit').textContent=overview?'ขนาดเดิม':'ทั้งโต๊ะ';
+  window.scrollTo(0,0);
+  fitTable();
+};
+window.addEventListener('resize',fitTable);
 function draw(){
+  $('#start').disabled=false;
   drawTurn();board();drawScores();supply();drawTowers();drawMarket();drawMats();drawSeats();
-  $('#log').innerHTML=historyEntries();$('#log').scrollTop=0;
+  $('#log').innerHTML=historyEntries();$('#log').scrollTop=0;fitTable();
 }
 $('#journal h2').innerHTML='บันทึกการเล่น <button id="showLog">ดูทั้งหมด</button>';
-$('#showLog').onclick=()=>modal('บันทึกการเล่น',historyEntries(true));
+$('#showLog').onclick=()=>V&&modal('บันทึกการเล่น',historyEntries(true));
 document.addEventListener('click',e=>{
   const id=e.target.closest('[data-info]')?.dataset.info;
   if(id)explain(id.length===1?'โบนัส '+id.toUpperCase():id,about(id));

@@ -157,7 +157,7 @@
     const control=action?`class="crossing" data-id="${action.id}" ${button(title)}`:'pointer-events="none"';
     return translated((x+u)/2,(y+v)/2,`
       <g transform="rotate(${angle.toFixed(3)})" ${control}><title>${esc(title)}</title>
-        ${action?line('transparent',24):''}
+        ${action?`<rect x="${-length/2-3}" y="-12" width="${length+6}" height="24" rx="5" fill="transparent" pointer-events="all"/>`:''}
         ${line('#0a2130',action?13:9)}${line(action?'#1370cd':'#ffe1a4',action?11:7)}
         ${line(paint,action?7:5,'slat')}
         ${action?'':`<path d="M${-length/2} 0h${length}" stroke="#15252d" stroke-width="5" stroke-dasharray=".8 4" opacity=".42"/>`}

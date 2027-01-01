@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build an offline Mac player and ZIP files from this Boardroom source tree."""
+"""Build an offline Mac player and ZIP files from this LazanBoard source tree."""
 import argparse
 import os
 from pathlib import Path
@@ -19,23 +19,23 @@ AOI = Path("games/aoi")
 ENGINE = AOI / "game/engine"
 MODEL = AOI / "ai/models"
 WEIGHTS = ["aoi2.bin", "aoi2.amend", "aoi2.txt"]
-PLAYER = "Boardroom-Mac"
+PLAYER = "LazanBoard-Mac"
 LAUNCH = '''#!/bin/zsh
 set -eu
 cd -- "$(dirname -- "$0")"
-echo "Boardroom  •  http://127.0.0.1:8879"
+echo "LazanBoard  •  http://127.0.0.1:8879"
 echo "ปิดเกมด้วย Control+C ในหน้าต่างนี้"
 exec ./games/aoi/game/aoi serve --net games/aoi/ai/models/aoi2.bin --port 8879 --open
 '''
-GUIDE = """Boardroom สำหรับ Mac รุ่น Apple Silicon
+GUIDE = """LazanBoard สำหรับ Mac รุ่น Apple Silicon
 
-1. แตกไฟล์ Boardroom-Mac.zip แล้วเก็บทั้งโฟลเดอร์ไว้ด้วยกัน
+1. แตกไฟล์ LazanBoard-Mac.zip แล้วเก็บทั้งโฟลเดอร์ไว้ด้วยกัน
 2. ดับเบิลคลิก Play.command หน้าต่าง Terminal จะเปิดพร้อมหน้าเกมในเบราว์เซอร์
-3. เลือก Age of Innovation ตั้งค่าผู้เล่น แล้วเริ่มเกมได้เลย
+3. เริ่มรอบแรกบนโต๊ะด่วนได้เลย หรือกด เกมใหม่ เพื่อดราฟต์และเลือกภาคเสริม
 
 ถ้าเบราว์เซอร์ไม่เปิด ให้เข้า http://127.0.0.1:8879 บน Mac เครื่องเดียวกัน
 เปิด Terminal ค้างไว้ระหว่างเล่น เมื่อเล่นเสร็จกด Control+C ในหน้าต่างนั้นเพื่อหยุดเกม
-ถ้าพอร์ต 8879 ถูกใช้อยู่ ให้ตรวจว่าเปิด Boardroom ค้างไว้แล้วหรือไม่
+ถ้าพอร์ต 8879 ถูกใช้อยู่ ให้ตรวจว่าเปิด LazanBoard ค้างไว้แล้วหรือไม่
 
 AI และหน้ากระดานทำงานบนเครื่อง ไม่ต้องติดตั้ง Python หรือ Rust
 ชุดนี้ลงนามแบบ ad hoc สำหรับทดสอบในเครื่อง ยังไม่ผ่านการรับรองจาก Apple
@@ -115,9 +115,10 @@ def package(target, destination, release):
         launcher.chmod(0o755)
         subprocess.run(["/bin/zsh", "-n", str(launcher)], check=True)
         (game / "README.txt").write_text(GUIDE, encoding="utf-8")
+        shutil.copyfile(regular(ROOT / "LICENSE"), game / "LICENSE")
         player_files = [f for f in game.rglob("*") if f.is_file()]
         mac_zip = stage / f"{PLAYER}.zip"
-        src_zip = stage / "Boardroom-Source.zip"
+        src_zip = stage / "LazanBoard-Source.zip"
         archive(mac_zip, game, player_files)
         archive(src_zip, ROOT, sources())
 
